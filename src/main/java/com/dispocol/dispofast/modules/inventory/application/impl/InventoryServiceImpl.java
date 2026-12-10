@@ -1,5 +1,7 @@
 package com.dispocol.dispofast.modules.inventory.application.impl;
 
+
+import com.dispocol.dispofast.modules.iam.application.interfaces.UserProductAllocationService;
 import com.dispocol.dispofast.modules.inventory.api.dtos.InventoryFilterDTO;
 import com.dispocol.dispofast.modules.inventory.api.dtos.InventoryResponseDTO;
 import com.dispocol.dispofast.modules.inventory.api.mappers.InventoryMapper;
@@ -26,6 +28,10 @@ import org.springframework.data.domain.Sort;
 import org.springframework.data.jpa.domain.Specification;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
+import com.dispocol.dispofast.modules.iam.api.dtos.UserProductAllocationDTO;
+import java.util.Map;
+import java.util.function.Function;
+import java.util.stream.Collectors;
 
 @Service
 @RequiredArgsConstructor
@@ -36,6 +42,7 @@ public class InventoryServiceImpl implements InventoryService {
   private final InventoryStockRepository inventoryStockRepository;
   private final ProductRepository productRepository;
   private final InventoryMapper inventoryMapper;
+  private final UserProductAllocationService userProductAllocationService;
 
   @Override
   @Transactional
@@ -141,11 +148,54 @@ public class InventoryServiceImpl implements InventoryService {
     Pageable sortedPageable =
         PageRequest.of(pageable.getPageNumber(), pageable.getPageSize(), categoryAscending);
     return inventoryStockRepository
-        .findAll(buildSpecification(filter), sortedPageable)
+        .findAll(buildSpecification(filter, null), sortedPageable)
         .map(inventoryMapper::toInventoryResponseDTO);
   }
+  @Override
+  @Transactional(readOnly = true)
+  public Page<InventoryResponseDTO> getInventoryStockForUser(
+      Pageable pageable, InventoryFilterDTO filter, UUID userId) {
 
-  private Specification<InventoryStock> buildSpecification(InventoryFilterDTO filter) {
+    List<UserProductAllocationDTO> allocations =
+        userProductAllocationService.getAllocations(userId);
+
+    if (allocations.isEmpty()) {
+      return Page.empty(pageable);
+   }
+
+    Map<UUID, UserProductAllocationDTO> allocationsByProduct =
+        allocations.stream()
+            .collect(Collectors.toMap(
+                UserProductAllocationDTO::getProductId,
+                Function.identity()));
+
+    List<UUID> productIds = allocations.stream()
+        .map(UserProductAllocationDTO::getProductId)
+        .collect(Collectors.toList());
+
+    Sort categoryAscending = Sort.by("product.category.name").ascending();
+
+    Pageable sortedPageable =
+        PageRequest.of(pageable.getPageNumber(), pageable.getPageSize(), categoryAscending);
+
+    return inventoryStockRepository
+        .findAll(buildSpecification(filter, productIds), sortedPageable)
+        .map(stock -> {
+          InventoryResponseDTO response =
+              inventoryMapper.toInventoryResponseDTO(stock);
+
+          UserProductAllocationDTO allocation =
+              allocationsByProduct.get(response.getProductId());
+
+          response.setQuantityAvailable(allocation.getRemainingQuantity());
+          response.setQuantityReserved(allocation.getConsumedQuantity());
+
+          return response;
+        });
+  }
+
+  private Specification<InventoryStock> buildSpecification(
+    InventoryFilterDTO filter, List<UUID> productIds) {
     return (root, query, cb) -> {
       List<Predicate> predicates = new ArrayList<>();
 
@@ -177,6 +227,9 @@ public class InventoryServiceImpl implements InventoryService {
         }
       }
 
+      if (productIds != null) {
+        predicates.add(productJoin.get("id").in(productIds));
+      }
       return cb.and(predicates.toArray(new Predicate[0]));
     };
   }

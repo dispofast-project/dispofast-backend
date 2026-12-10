@@ -45,4 +45,8 @@ public interface InventoryService {
    */
   Page<InventoryResponseDTO> getInventoryStockForAllProducts(
       Pageable pageable, InventoryFilterDTO filter);
+
+  /** Retorna el inventario paginado filtrado por los productos asignados a un vendedor. */
+  Page<InventoryResponseDTO> getInventoryStockForUser(
+      Pageable pageable, InventoryFilterDTO filter, UUID userId);
 }
