@@ -27,4 +27,7 @@ public interface UserProductAllocationService {
 
   /** Devuelve {@code quantity} al cupo del vendedor. No-op si no existe asignación. */
   void releaseAllocation(UUID userId, UUID productId, BigDecimal quantity);
+
+  /** Obtiene los IDs de productos asignados al vendedor. */
+  List<UUID> getAllocatedProductIds(UUID userId);
 }

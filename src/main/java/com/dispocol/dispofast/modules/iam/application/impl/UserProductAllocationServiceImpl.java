@@ -37,7 +37,13 @@ public class UserProductAllocationServiceImpl implements UserProductAllocationSe
         .map(this::toDTO)
         .collect(Collectors.toList());
   }
-
+  @Override
+  @Transactional(readOnly = true)
+  public List<UUID> getAllocatedProductIds(UUID userId) {
+    return allocationRepository.findByUserId(userId).stream()
+        .map(allocation -> allocation.getProduct().getId())
+        .collect(Collectors.toList());
+  }
   @Override
   @Transactional
   public UserProductAllocationDTO createAllocation(
