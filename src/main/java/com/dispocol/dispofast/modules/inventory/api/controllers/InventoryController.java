@@ -1,7 +1,6 @@
 package com.dispocol.dispofast.modules.inventory.api.controllers;
 
 import com.dispocol.dispofast.modules.iam.application.interfaces.UserService;
-import org.springframework.security.core.Authentication;
 import com.dispocol.dispofast.modules.inventory.api.dtos.InventoryFilterDTO;
 import com.dispocol.dispofast.modules.inventory.api.dtos.InventoryResponseDTO;
 import com.dispocol.dispofast.modules.inventory.application.interfaces.InventoryService;
@@ -12,6 +11,7 @@ import org.springframework.data.domain.Page;
 import org.springframework.data.domain.Pageable;
 import org.springframework.http.ResponseEntity;
 import org.springframework.security.access.prepost.PreAuthorize;
+import org.springframework.security.core.Authentication;
 import org.springframework.web.bind.annotation.GetMapping;
 import org.springframework.web.bind.annotation.PathVariable;
 import org.springframework.web.bind.annotation.PutMapping;
@@ -45,14 +45,12 @@ public class InventoryController {
             .anyMatch(authority -> authority.getAuthority().equals("ROLE_ADMIN"));
 
     if (isAdmin) {
-      return ResponseEntity.ok(
-          inventoryService.getInventoryStockForAllProducts(pageable, filter));
+      return ResponseEntity.ok(inventoryService.getInventoryStockForAllProducts(pageable, filter));
     }
 
     UUID userId = userService.getUserByEmail(authentication.getName()).getId();
 
-    return ResponseEntity.ok(
-        inventoryService.getInventoryStockForUser(pageable, filter, userId));
+    return ResponseEntity.ok(inventoryService.getInventoryStockForUser(pageable, filter, userId));
   }
 
   @GetMapping("/product/{productId}")

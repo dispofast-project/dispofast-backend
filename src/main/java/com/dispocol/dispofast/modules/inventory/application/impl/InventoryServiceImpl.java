@@ -1,6 +1,6 @@
 package com.dispocol.dispofast.modules.inventory.application.impl;
 
-
+import com.dispocol.dispofast.modules.iam.api.dtos.UserProductAllocationDTO;
 import com.dispocol.dispofast.modules.iam.application.interfaces.UserProductAllocationService;
 import com.dispocol.dispofast.modules.inventory.api.dtos.InventoryFilterDTO;
 import com.dispocol.dispofast.modules.inventory.api.dtos.InventoryResponseDTO;
@@ -19,7 +19,10 @@ import jakarta.persistence.criteria.Predicate;
 import java.math.BigDecimal;
 import java.util.ArrayList;
 import java.util.List;
+import java.util.Map;
 import java.util.UUID;
+import java.util.function.Function;
+import java.util.stream.Collectors;
 import lombok.RequiredArgsConstructor;
 import org.springframework.data.domain.Page;
 import org.springframework.data.domain.PageRequest;
@@ -28,10 +31,6 @@ import org.springframework.data.domain.Sort;
 import org.springframework.data.jpa.domain.Specification;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
-import com.dispocol.dispofast.modules.iam.api.dtos.UserProductAllocationDTO;
-import java.util.Map;
-import java.util.function.Function;
-import java.util.stream.Collectors;
 
 @Service
 @RequiredArgsConstructor
@@ -151,6 +150,7 @@ public class InventoryServiceImpl implements InventoryService {
         .findAll(buildSpecification(filter, null), sortedPageable)
         .map(inventoryMapper::toInventoryResponseDTO);
   }
+
   @Override
   @Transactional(readOnly = true)
   public Page<InventoryResponseDTO> getInventoryStockForUser(
@@ -161,17 +161,16 @@ public class InventoryServiceImpl implements InventoryService {
 
     if (allocations.isEmpty()) {
       return Page.empty(pageable);
-   }
+    }
 
     Map<UUID, UserProductAllocationDTO> allocationsByProduct =
         allocations.stream()
-            .collect(Collectors.toMap(
-                UserProductAllocationDTO::getProductId,
-                Function.identity()));
+            .collect(Collectors.toMap(UserProductAllocationDTO::getProductId, Function.identity()));
 
-    List<UUID> productIds = allocations.stream()
-        .map(UserProductAllocationDTO::getProductId)
-        .collect(Collectors.toList());
+    List<UUID> productIds =
+        allocations.stream()
+            .map(UserProductAllocationDTO::getProductId)
+            .collect(Collectors.toList());
 
     Sort categoryAscending = Sort.by("product.category.name").ascending();
 
@@ -180,22 +179,22 @@ public class InventoryServiceImpl implements InventoryService {
 
     return inventoryStockRepository
         .findAll(buildSpecification(filter, productIds), sortedPageable)
-        .map(stock -> {
-          InventoryResponseDTO response =
-              inventoryMapper.toInventoryResponseDTO(stock);
+        .map(
+            stock -> {
+              InventoryResponseDTO response = inventoryMapper.toInventoryResponseDTO(stock);
 
-          UserProductAllocationDTO allocation =
-              allocationsByProduct.get(response.getProductId());
+              UserProductAllocationDTO allocation =
+                  allocationsByProduct.get(response.getProductId());
 
-          response.setQuantityAvailable(allocation.getRemainingQuantity());
-          response.setQuantityReserved(allocation.getConsumedQuantity());
+              response.setQuantityAvailable(allocation.getRemainingQuantity());
+              response.setQuantityReserved(allocation.getConsumedQuantity());
 
-          return response;
-        });
+              return response;
+            });
   }
 
   private Specification<InventoryStock> buildSpecification(
-    InventoryFilterDTO filter, List<UUID> productIds) {
+      InventoryFilterDTO filter, List<UUID> productIds) {
     return (root, query, cb) -> {
       List<Predicate> predicates = new ArrayList<>();
 
