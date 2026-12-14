@@ -3,6 +3,7 @@ package com.dispocol.dispofast.modules.quotes.domain;
 import com.dispocol.dispofast.modules.customers.domain.Client;
 import com.dispocol.dispofast.modules.customers.domain.RetefuenteType;
 import com.dispocol.dispofast.modules.iam.domain.AppUser;
+import com.dispocol.dispofast.modules.orders.domain.BillingCompany;
 import com.dispocol.dispofast.modules.pricelist.domain.PriceList;
 import com.dispocol.dispofast.shared.location.domain.City;
 import com.dispocol.dispofast.shared.location.domain.LocationZone;
@@ -73,6 +74,11 @@ public class Quotes {
   /** Marca manual: la cotización incluye producto sin stock disponible actualmente. */
   @Column(name = "backorder", nullable = false)
   private boolean backorder = false;
+
+  /** Empresa que factura. Si está vacía, la cotización se trata como de DISPOCOL. */
+  @Enumerated(EnumType.STRING)
+  @Column(name = "billing_company", length = 30)
+  private BillingCompany billingCompany;
 
   @OneToMany(
       mappedBy = "quote",

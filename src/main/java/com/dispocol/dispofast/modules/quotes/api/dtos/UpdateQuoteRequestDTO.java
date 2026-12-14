@@ -1,6 +1,7 @@
 package com.dispocol.dispofast.modules.quotes.api.dtos;
 
 import com.dispocol.dispofast.modules.customers.domain.RetefuenteType;
+import com.dispocol.dispofast.modules.orders.domain.BillingCompany;
 import com.dispocol.dispofast.modules.quotes.domain.OfferValidity;
 import com.dispocol.dispofast.modules.quotes.domain.PaymentCondition;
 import com.dispocol.dispofast.modules.quotes.domain.QuoteStatus;
@@ -45,4 +46,6 @@ public class UpdateQuoteRequestDTO {
 
   /** Marca manual: la cotización incluye producto sin stock disponible actualmente. */
   private Boolean backorder;
+
+  private BillingCompany billingCompany;
 }

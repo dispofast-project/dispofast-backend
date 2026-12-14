@@ -152,6 +152,7 @@ public class SalesOrderServiceImpl implements SalesOrderService {
     order.setPriceList(quote.getPriceList());
     order.setShipmentCity(quote.getCity());
     order.setShipmentAddress(quote.getShipmentAddress());
+    order.setBillingCompany(quote.getBillingCompany());
     if (quote.getPaymentCondition() != null) {
       order.setPaymentCondition(PaymentCondition.valueOf(quote.getPaymentCondition().name()));
     }
@@ -201,6 +202,8 @@ public class SalesOrderServiceImpl implements SalesOrderService {
     }
 
     salesOrderRepository.save(savedOrder);
+
+    orderEmailComposer.sendOrderCreatedEmail(savedOrder, itemResponses);
 
     return buildResponse(savedOrder, itemResponses);
   }

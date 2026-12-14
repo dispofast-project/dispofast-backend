@@ -4,6 +4,7 @@ import com.dispocol.dispofast.modules.customers.domain.Client;
 import com.dispocol.dispofast.modules.orders.api.dtos.SalesOrderItemResponseDTO;
 import com.dispocol.dispofast.modules.orders.domain.BillingCompany;
 import com.dispocol.dispofast.modules.orders.domain.SalesOrder;
+import com.dispocol.dispofast.modules.quotes.domain.Prospect;
 import com.dispocol.dispofast.shared.MailService.application.interfaces.MailService;
 import java.math.BigDecimal;
 import java.math.RoundingMode;
@@ -82,7 +83,7 @@ public class OrderEmailComposer {
               + " — "
               + COMPANY_NAMES.get(billingCompanyOf(order))
               + " — "
-              + order.getClient().getDisplayName();
+              + customerNameOf(order);
 
       String body =
           buildEmailHtml(
@@ -104,9 +105,20 @@ public class OrderEmailComposer {
     }
   }
 
-  /** Las órdenes sin empresa (antiguas o creadas desde cotización) se tratan como DISPOCOL. */
+  /** Las órdenes sin empresa (antiguas o de una cotización antigua) se tratan como DISPOCOL. */
   private static BillingCompany billingCompanyOf(SalesOrder order) {
     return order.getBillingCompany() != null ? order.getBillingCompany() : BillingCompany.DISPOCOL;
+  }
+
+  /** Prospecto de la cotización, cuando la orden todavía no tiene un cliente registrado. */
+  private static Prospect prospectOf(SalesOrder order) {
+    return order.getQuote() != null ? order.getQuote().getProspect() : null;
+  }
+
+  private static String customerNameOf(SalesOrder order) {
+    if (order.getClient() != null) return order.getClient().getDisplayName();
+    Prospect prospect = prospectOf(order);
+    return prospect != null ? prospect.getName() : "-";
   }
 
   private static String[] recipientsFor(BillingCompany company) {
@@ -125,11 +137,14 @@ public class OrderEmailComposer {
       BigDecimal total) {
 
     Client client = order.getClient();
-    String clientName = esc(client.getDisplayName());
-    String nit = esc(client.getIdentificationNumber());
-    String clientEmail = esc(client.getEmail());
-    String phone = esc(client.getPhone());
-    String address = esc(client.getAddress());
+    Prospect prospect = prospectOf(order);
+    String clientName = esc(customerNameOf(order));
+    String nit = esc(client != null ? client.getIdentificationNumber() : null);
+    String clientEmail =
+        esc(client != null ? client.getEmail() : prospect != null ? prospect.getEmail() : null);
+    String phone =
+        esc(client != null ? client.getPhone() : prospect != null ? prospect.getPhone() : null);
+    String address = esc(client != null ? client.getAddress() : null);
 
     String dateLabel =
         order.getOrderDate() != null ? order.getOrderDate().toLocalDate().format(DATE_FMT) : "-";
