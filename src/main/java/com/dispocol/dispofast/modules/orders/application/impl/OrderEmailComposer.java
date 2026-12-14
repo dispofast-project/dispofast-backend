@@ -25,19 +25,12 @@ public class OrderEmailComposer {
     "informacion@dispocol.com", "mercadeo@dispocol.com", "raquintero@dispocol.com"
   };
 
-  // TODO: reemplazar por el correo real de RDM Medical cuando se tenga. Mientras tanto, las
-  // órdenes de RDM llegan a los mismos correos de Dispocol para no perder ninguna.
-  private static final String[] RDM_NOTIFICATION_EMAIL = NOTIFICATION_EMAIL;
+  private static final String[] RDM_NOTIFICATION_EMAIL = {"carterardm@gmail.com"};
 
-  // TODO: reemplazar por los datos reales de cada empresa (razón social y NIT) cuando se tengan.
   private static final Map<BillingCompany, String> COMPANY_NAMES =
       Map.of(
-          BillingCompany.DISPOCOL, "Dispocol (provisional)",
-          BillingCompany.RDM_MEDICAL, "RDM Medical (provisional)");
-  private static final Map<BillingCompany, String> COMPANY_NITS =
-      Map.of(
-          BillingCompany.DISPOCOL, "NIT provisional",
-          BillingCompany.RDM_MEDICAL, "NIT provisional");
+          BillingCompany.DISPOCOL, "Dispocol",
+          BillingCompany.RDM_MEDICAL, "RDM Medical");
   private static final BigDecimal IVA_RATE = BigDecimal.valueOf(0.19);
   private static final String PRIMARY = "#4676B8";
   private static final DateTimeFormatter DATE_FMT = DateTimeFormatter.ofPattern("dd/MM/yyyy");
@@ -147,9 +140,7 @@ public class OrderEmailComposer {
                 order.getPaymentCondition().name(), order.getPaymentCondition().name())
             : "-";
 
-    BillingCompany company = billingCompanyOf(order);
-    String companyName = esc(COMPANY_NAMES.get(company));
-    String companyNit = esc(COMPANY_NITS.get(company));
+    String companyName = esc(COMPANY_NAMES.get(billingCompanyOf(order)));
 
     String shipmentCity =
         order.getShipmentCity() != null ? esc(order.getShipmentCity().getName()) : "-";
@@ -236,7 +227,6 @@ public class OrderEmailComposer {
         + ";margin:0 0 14px;font-size:13px;text-transform:uppercase;letter-spacing:0.5px;\">Empresa que Factura</h2>"
         + "<table style=\"width:100%;border-collapse:collapse;font-size:13px;\">"
         + row("Empresa", companyName)
-        + row("NIT", companyNit)
         + "</table></div>"
 
         // ── CLIENTE ───────────────────────────────────────────────
