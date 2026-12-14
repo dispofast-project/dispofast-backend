@@ -57,7 +57,7 @@ public class QuoteServiceImpl implements QuoteService {
     if (dto.getAccountId() != null) {
       return createQuoteForClient(dto);
     } else if (dto.getProspect() != null) {
-      return createQuoteForProspect(dto.getProspect());
+      return createQuoteForProspect(dto);
     }
     throw new IllegalArgumentException("Debe proporcionar accountId o los datos del prospecto.");
   }
@@ -73,6 +73,7 @@ public class QuoteServiceImpl implements QuoteService {
 
     Quotes quote = new Quotes();
     quote.setAccount(client);
+    quote.setBillingCompany(dto.getBillingCompany());
     quote.setNumber("QT-" + UUID.randomUUID().toString().substring(0, 8).toUpperCase());
     quote.setStatus(QuoteStatus.PENDING);
     quote.setPriceList(client.getPriceList());
@@ -99,7 +100,8 @@ public class QuoteServiceImpl implements QuoteService {
     return quoteMapper.toResponseDTO(quotesRepository.save(quote));
   }
 
-  private QuoteResponseDTO createQuoteForProspect(ProspectDTO prospectDTO) {
+  private QuoteResponseDTO createQuoteForProspect(CreateQuoteRequestDTO dto) {
+    ProspectDTO prospectDTO = dto.getProspect();
     Authentication auth = SecurityContextHolder.getContext().getAuthentication();
     AppUser currentUser =
         userRepository
@@ -123,6 +125,7 @@ public class QuoteServiceImpl implements QuoteService {
     Quotes quote = new Quotes();
     quote.setProspect(prospect);
     quote.setAccount(null);
+    quote.setBillingCompany(dto.getBillingCompany());
     quote.setNumber("QT-" + UUID.randomUUID().toString().substring(0, 8).toUpperCase());
     quote.setStatus(QuoteStatus.PENDING);
     quote.setSeller(currentUser);

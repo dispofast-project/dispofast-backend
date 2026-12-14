@@ -2,6 +2,7 @@ package com.dispocol.dispofast.modules.quotes.api.dtos;
 
 import com.dispocol.dispofast.modules.customers.api.dtos.ClientResponseDTO;
 import com.dispocol.dispofast.modules.customers.domain.RetefuenteType;
+import com.dispocol.dispofast.modules.orders.domain.BillingCompany;
 import com.dispocol.dispofast.modules.pricelist.api.dtos.PriceListResponseDTO;
 import com.dispocol.dispofast.modules.quotes.domain.OfferValidity;
 import com.dispocol.dispofast.modules.quotes.domain.PaymentCondition;
@@ -52,4 +53,5 @@ public class QuoteResponseDTO {
   private BigDecimal totalAmount;
   private BigDecimal freight;
   private boolean backorder;
+  private BillingCompany billingCompany;
 }
