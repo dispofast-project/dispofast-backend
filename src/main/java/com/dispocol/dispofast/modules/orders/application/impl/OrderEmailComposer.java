@@ -2,6 +2,7 @@ package com.dispocol.dispofast.modules.orders.application.impl;
 
 import com.dispocol.dispofast.modules.customers.domain.Client;
 import com.dispocol.dispofast.modules.orders.api.dtos.SalesOrderItemResponseDTO;
+import com.dispocol.dispofast.modules.orders.domain.BillingCompany;
 import com.dispocol.dispofast.modules.orders.domain.SalesOrder;
 import com.dispocol.dispofast.shared.MailService.application.interfaces.MailService;
 import java.math.BigDecimal;
@@ -23,6 +24,20 @@ public class OrderEmailComposer {
   private static final String[] NOTIFICATION_EMAIL = {
     "informacion@dispocol.com", "mercadeo@dispocol.com", "raquintero@dispocol.com"
   };
+
+  // TODO: reemplazar por el correo real de RDM Medical cuando se tenga. Mientras tanto, las
+  // órdenes de RDM llegan a los mismos correos de Dispocol para no perder ninguna.
+  private static final String[] RDM_NOTIFICATION_EMAIL = NOTIFICATION_EMAIL;
+
+  // TODO: reemplazar por los datos reales de cada empresa (razón social y NIT) cuando se tengan.
+  private static final Map<BillingCompany, String> COMPANY_NAMES =
+      Map.of(
+          BillingCompany.DISPOCOL, "Dispocol (provisional)",
+          BillingCompany.RDM_MEDICAL, "RDM Medical (provisional)");
+  private static final Map<BillingCompany, String> COMPANY_NITS =
+      Map.of(
+          BillingCompany.DISPOCOL, "NIT provisional",
+          BillingCompany.RDM_MEDICAL, "NIT provisional");
   private static final BigDecimal IVA_RATE = BigDecimal.valueOf(0.19);
   private static final String PRIMARY = "#4676B8";
   private static final DateTimeFormatter DATE_FMT = DateTimeFormatter.ofPattern("dd/MM/yyyy");
@@ -69,7 +84,12 @@ public class OrderEmailComposer {
       BigDecimal total = order.getTotalValue() != null ? order.getTotalValue() : BigDecimal.ZERO;
 
       String subject =
-          "Orden de Compra #" + order.getOrderNumber() + " — " + order.getClient().getDisplayName();
+          "Orden de Compra #"
+              + order.getOrderNumber()
+              + " — "
+              + COMPANY_NAMES.get(billingCompanyOf(order))
+              + " — "
+              + order.getClient().getDisplayName();
 
       String body =
           buildEmailHtml(
@@ -83,12 +103,21 @@ public class OrderEmailComposer {
               freight,
               total);
 
-      mailService.send(NOTIFICATION_EMAIL, subject, body);
+      mailService.send(recipientsFor(billingCompanyOf(order)), subject, body);
 
     } catch (Exception e) {
       log.error(
           "Error al enviar correo de la orden {}: {}", order.getOrderNumber(), e.getMessage(), e);
     }
+  }
+
+  /** Las órdenes sin empresa (antiguas o creadas desde cotización) se tratan como DISPOCOL. */
+  private static BillingCompany billingCompanyOf(SalesOrder order) {
+    return order.getBillingCompany() != null ? order.getBillingCompany() : BillingCompany.DISPOCOL;
+  }
+
+  private static String[] recipientsFor(BillingCompany company) {
+    return company == BillingCompany.RDM_MEDICAL ? RDM_NOTIFICATION_EMAIL : NOTIFICATION_EMAIL;
   }
 
   private String buildEmailHtml(
@@ -117,6 +146,10 @@ public class OrderEmailComposer {
             ? PAYMENT_LABELS.getOrDefault(
                 order.getPaymentCondition().name(), order.getPaymentCondition().name())
             : "-";
+
+    BillingCompany company = billingCompanyOf(order);
+    String companyName = esc(COMPANY_NAMES.get(company));
+    String companyNit = esc(COMPANY_NITS.get(company));
 
     String shipmentCity =
         order.getShipmentCity() != null ? esc(order.getShipmentCity().getName()) : "-";
@@ -195,6 +228,16 @@ public class OrderEmailComposer {
         + esc(order.getOrderNumber())
         + "</p>"
         + "</div>"
+
+        // ── EMPRESA QUE FACTURA ───────────────────────────────────
+        + "<div style=\"padding:22px 30px;border-bottom:1px solid #e1e6ed;\">"
+        + "<h2 style=\"color:"
+        + PRIMARY
+        + ";margin:0 0 14px;font-size:13px;text-transform:uppercase;letter-spacing:0.5px;\">Empresa que Factura</h2>"
+        + "<table style=\"width:100%;border-collapse:collapse;font-size:13px;\">"
+        + row("Empresa", companyName)
+        + row("NIT", companyNit)
+        + "</table></div>"
 
         // ── CLIENTE ───────────────────────────────────────────────
         + "<div style=\"padding:22px 30px;background-color:#f7f9fc;border-bottom:1px solid #e1e6ed;\">"

@@ -1,5 +1,6 @@
 package com.dispocol.dispofast.modules.orders.api.dtos;
 
+import com.dispocol.dispofast.modules.orders.domain.BillingCompany;
 import com.dispocol.dispofast.modules.orders.domain.OrderState;
 import com.dispocol.dispofast.modules.orders.domain.PaymentCondition;
 import com.dispocol.dispofast.shared.location.domain.LocationZone;
@@ -32,6 +33,8 @@ public class UpdateSalesOrderRequestDTO {
   private PaymentCondition paymentCondition;
 
   private String observations;
+
+  private BillingCompany billingCompany;
 
   private Integer discountRate;
 
