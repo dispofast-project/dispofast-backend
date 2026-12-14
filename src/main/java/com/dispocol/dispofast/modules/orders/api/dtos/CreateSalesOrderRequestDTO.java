@@ -1,5 +1,6 @@
 package com.dispocol.dispofast.modules.orders.api.dtos;
 
+import com.dispocol.dispofast.modules.orders.domain.BillingCompany;
 import com.dispocol.dispofast.modules.orders.domain.PaymentCondition;
 import com.dispocol.dispofast.shared.location.domain.LocationZone;
 import jakarta.validation.Valid;
@@ -47,6 +48,9 @@ public class CreateSalesOrderRequestDTO {
   private BigDecimal freight;
 
   private String observations;
+
+  /** Empresa que factura. Si llega vacía, la orden se trata como de DISPOCOL. */
+  private BillingCompany billingCompany;
 
   @NotEmpty(message = "La orden debe contener al menos un ítem")
   @Valid

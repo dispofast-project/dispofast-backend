@@ -92,4 +92,8 @@ public class SalesOrder {
 
   @Column(name = "observations", columnDefinition = "text")
   private String observations;
+
+  @Enumerated(EnumType.STRING)
+  @Column(name = "billing_company", length = 30)
+  private BillingCompany billingCompany;
 }
