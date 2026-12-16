@@ -156,21 +156,11 @@ public class InventoryServiceImpl implements InventoryService {
   public Page<InventoryResponseDTO> getInventoryStockForUser(
       Pageable pageable, InventoryFilterDTO filter, UUID userId) {
 
-    List<UserProductAllocationDTO> allocations =
-        userProductAllocationService.getAllocations(userId);
-
-    if (allocations.isEmpty()) {
-      return Page.empty(pageable);
-    }
-
+    // El vendedor ve todos los productos. Donde tiene cupo asignado, se muestra su
+    // cupo (restante y consumido) en lugar del stock global.
     Map<UUID, UserProductAllocationDTO> allocationsByProduct =
-        allocations.stream()
+        userProductAllocationService.getAllocations(userId).stream()
             .collect(Collectors.toMap(UserProductAllocationDTO::getProductId, Function.identity()));
-
-    List<UUID> productIds =
-        allocations.stream()
-            .map(UserProductAllocationDTO::getProductId)
-            .collect(Collectors.toList());
 
     Sort categoryAscending = Sort.by("product.category.name").ascending();
 
@@ -178,7 +168,7 @@ public class InventoryServiceImpl implements InventoryService {
         PageRequest.of(pageable.getPageNumber(), pageable.getPageSize(), categoryAscending);
 
     return inventoryStockRepository
-        .findAll(buildSpecification(filter, productIds), sortedPageable)
+        .findAll(buildSpecification(filter, null), sortedPageable)
         .map(
             stock -> {
               InventoryResponseDTO response = inventoryMapper.toInventoryResponseDTO(stock);
@@ -186,8 +176,10 @@ public class InventoryServiceImpl implements InventoryService {
               UserProductAllocationDTO allocation =
                   allocationsByProduct.get(response.getProductId());
 
-              response.setQuantityAvailable(allocation.getRemainingQuantity());
-              response.setQuantityReserved(allocation.getConsumedQuantity());
+              if (allocation != null) {
+                response.setQuantityAvailable(allocation.getRemainingQuantity());
+                response.setQuantityReserved(allocation.getConsumedQuantity());
+              }
 
               return response;
             });
